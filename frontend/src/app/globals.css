@@ -141,6 +141,43 @@ body {
   animation: swap-in 0.3s var(--ease);
 }
 
+/* Upload pipeline */
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ring-spin {
+  animation: ring-spin 1s linear infinite;
+}
+@keyframes node-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+.node-pop {
+  animation: node-pop 0.35s var(--ease);
+}
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.4s var(--ease),
+    opacity 0.3s,
+    margin 0.4s var(--ease);
+}
+.fold.is-closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0 !important;
+}
+.fold > * {
+  overflow: hidden;
+}
+
 .scroll-x {
   scrollbar-width: thin;
   scrollbar-color: var(--ink-3) transparent;
