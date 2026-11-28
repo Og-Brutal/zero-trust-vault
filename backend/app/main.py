@@ -9,7 +9,7 @@ from slowapi.errors import RateLimitExceeded
 from app.config import get_settings
 from app.database import init_db
 from app.ratelimit import limiter
-from app.routers import auth, documents
+from app.routers import admin, auth, documents
 
 settings = get_settings()
 
@@ -48,6 +48,7 @@ async def security_headers(request: Request, call_next):
 
 app.include_router(auth.router)
 app.include_router(documents.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")
