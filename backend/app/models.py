@@ -6,7 +6,7 @@ enumerated. Passwords are only ever stored as Argon2id hashes.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -70,6 +70,25 @@ class Document(Base):
     sha256: Mapped[str] = mapped_column(String(64))  # hash of the plaintext, checked after decryption
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Permission(Base):
+    """One row = one user's access to one document (discretionary access control).
+
+    The owner is not stored here; ownership is Document.owner_id. Deleting the
+    row revokes access immediately, because every request re-checks this table.
+    """
+
+    __tablename__ = "permissions"
+    __table_args__ = (UniqueConstraint("document_id", "user_id", name="uq_permission_doc_user"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    document_id: Mapped[str] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(16))  # "editor" | "viewer"
+    granted_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class AuditLog(Base):
