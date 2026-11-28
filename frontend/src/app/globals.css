@@ -238,3 +238,7 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+@keyframes tile-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.tile-in { animation: tile-in 0.32s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .tile-in { animation: none; } }

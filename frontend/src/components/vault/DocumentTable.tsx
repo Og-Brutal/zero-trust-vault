@@ -63,6 +63,17 @@ export function DocumentTable({
     else set(doc.id, { confirm: true });
   }
 
+  // Opening a row by hand shows its details only; the integrity check runs again only from the Verify button.
+  function toggleRow(id: string, isOpen: boolean) {
+    setChecking((m) => {
+      if (!(id in m)) return m;
+      const rest = { ...m };
+      delete rest[id];
+      return rest;
+    });
+    setOpen(isOpen ? null : id);
+  }
+
   function verify(doc: Doc) {
     setChecking((m) => ({ ...m, [doc.id]: (m[doc.id] ?? 0) + 1 }));
     setOpen(doc.id);
@@ -189,7 +200,7 @@ export function DocumentTable({
                       />
                       <button
                         type="button"
-                        onClick={() => setOpen(isOpen ? null : d.id)}
+                        onClick={() => toggleRow(d.id, isOpen)}
                         aria-expanded={isOpen}
                         className="flex max-w-md items-center gap-3.5 text-left"
                       >
@@ -391,38 +402,91 @@ function RowMenu({ label, items, onSelect }: { label: string; items: MenuItem[];
   );
 }
 
+function CopyValue({ value }: { value: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <span className="group flex items-start gap-2">
+      <span className="flex flex-wrap gap-x-1.5 gap-y-1 font-mono text-xs text-fg">
+        {(value.match(/.{1,8}/g) ?? []).map((c, i) => (
+          <span key={i} className={i % 2 ? "text-fg-muted" : ""}>{c}</span>
+        ))}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          navigator.clipboard?.writeText(value);
+          setDone(true);
+          setTimeout(() => setDone(false), 1200);
+        }}
+        className="shrink-0 rounded px-1.5 py-0.5 text-[11px] text-fg-faint opacity-0 transition hover:bg-ink-3 hover:text-fg group-hover:opacity-100 focus-visible:opacity-100"
+      >
+        {done ? "Copied" : "Copy"}
+      </button>
+    </span>
+  );
+}
+
 function Details({ doc }: { doc: Doc }) {
-  const rows: [string, React.ReactNode][] = [
+  const facts: [string, React.ReactNode][] = [
     [
       "Owner",
-      <span key="o" className="inline-flex items-center gap-2">
+      <span key="o" className="inline-flex items-center gap-2 text-fg">
         <Avatar name={doc.owner_username} size="size-5" />
         {doc.owner_username}
       </span>,
     ],
     ["Your access", <RoleChip key="r" role={doc.my_role} />],
-    ["Type", doc.content_type],
-    ["Uploaded", new Date(doc.created_at).toLocaleString()],
-    ["Last changed", new Date(doc.updated_at).toLocaleString()],
-    ["Document ID", <span key="id" className="font-mono text-xs">{doc.id}</span>],
-    ["SHA-256", <span key="sha" className="font-mono text-xs break-all">{doc.sha256}</span>],
+    ["Type", <span key="t" className="text-fg">{doc.content_type}</span>],
+    ["Uploaded", <span key="u" className="text-fg">{new Date(doc.created_at).toLocaleString()}</span>],
+    ["Last changed", <span key="c" className="text-fg">{new Date(doc.updated_at).toLocaleString()}</span>],
   ];
+  const steps = ["Own AES-256-GCM key", "Random file name on disk", "GCM tag checked on download", "SHA-256 compared", "New key per version"];
   return (
-    <div className="swap-in grid gap-6 pt-2 md:grid-cols-[1fr_18rem]">
-      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[8rem_1fr]">
-        {rows.map(([k, v]) => (
-          <Fragment key={k}>
-            <dt className="text-fg-faint">{k}</dt>
-            <dd className="text-fg-muted">{v}</dd>
-          </Fragment>
-        ))}
-      </dl>
-      <div className="rounded-md border border-line bg-ink-2 p-4 text-fg-muted">
-        <p className="font-medium text-fg">How this file is stored</p>
-        <p className="mt-1.5 leading-relaxed">
-          Encrypted with AES-256-GCM using its own key, under a random file name. On every download we check the GCM tag
-          and compare the SHA-256 above. Every new version gets a new key.
+    <div className="swap-in grid gap-4 pt-3 pb-1 md:grid-cols-[1fr_17rem]">
+      <div className="rounded-lg border border-line bg-ink-1/60 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="font-serif text-base text-fg">File details</p>
+          <div className="flex gap-1.5 text-[11px]">
+            <span className="rounded-full bg-accent/12 px-2 py-0.5 font-medium text-accent">AES-256-GCM</span>
+            <span className="rounded-full bg-ink-3 px-2 py-0.5 text-fg-muted">{formatSize(doc.size)}</span>
+          </div>
+        </div>
+        <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {facts.map(([k, v], i) => (
+            <div key={k} style={{ animationDelay: `${i * 40}ms` }} className="tile-in min-w-0 rounded-md border border-line bg-ink-2 px-3 py-2.5 shadow-[0_1px_0_rgba(28,30,34,0.03)] transition-colors hover:border-line-strong">
+              <dt className="text-[11px] tracking-wide text-fg-faint uppercase">{k}</dt>
+              <dd className="mt-1 truncate text-sm">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-4 grid gap-3 rounded-md bg-ink-2/70 p-3 ring-1 ring-line">
+          <div>
+            <p className="text-[11px] tracking-wide text-fg-faint uppercase">Document ID</p>
+            <div className="mt-1"><CopyValue value={doc.id} /></div>
+          </div>
+          <div>
+            <p className="text-[11px] tracking-wide text-fg-faint uppercase">SHA-256 fingerprint</p>
+            <div className="mt-1"><CopyValue value={doc.sha256} /></div>
+          </div>
+        </div>
+      </div>
+      <div className="relative overflow-hidden rounded-lg border border-accent/25 bg-gradient-to-br from-accent/[0.07] to-ink-2 p-4">
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />
+        <p className="flex items-center gap-2 font-medium text-fg">
+          <svg viewBox="0 0 16 16" className="size-4 text-accent" aria-hidden>
+            <rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          How this file is stored
         </p>
+        <ul className="mt-3 space-y-2 text-sm text-fg-muted">
+          {steps.map((s) => (
+            <li key={s} className="flex items-center gap-2 rounded px-1 py-0.5 transition-colors hover:bg-ink-1/70 hover:text-fg">
+              <span className="grid size-4 place-items-center rounded-full bg-accent/15 text-[10px] text-accent">✓</span>
+              {s}
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
