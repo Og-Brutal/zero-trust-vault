@@ -32,3 +32,4 @@ backend/*.db-wal
 attacks/.accounts.json
 attacks/__pycache__/
 docs
+Zero-Trust Vault.pptx
