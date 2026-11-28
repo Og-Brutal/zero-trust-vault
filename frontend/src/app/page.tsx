@@ -1,160 +1,181 @@
 import Link from "next/link";
-import { Reveal } from "@/components/Reveal";
-import { SystemStatus } from "@/components/SystemStatus";
-import { Rail } from "@/components/shell/Rail";
+import { AccountLinks } from "@/components/AccountLinks";
+import { Logo, LogoMark } from "@/components/Logo";
 import { AccessMatrix } from "@/components/viz/AccessMatrix";
 import { CipherConsole } from "@/components/viz/CipherConsole";
+import { FlowSteps } from "@/components/viz/FlowSteps";
 import { HashLedger } from "@/components/viz/HashLedger";
 import { KeyEnvelope } from "@/components/viz/KeyEnvelope";
+import { SealCard } from "@/components/viz/SealCard";
 
-const SECTIONS = [
-  { id: "seal", label: "Seal" },
-  { id: "envelope", label: "Keys" },
-  { id: "ledger", label: "Ledger" },
-  { id: "access", label: "Access" },
+// Add the team members' names / roll numbers here; the line is hidden while empty.
+const TEAM: string[] = [];
+
+const NAV = [
+  ["How it works", "#how"],
+  ["Encryption", "#encryption"],
+  ["Audit log", "#audit"],
+  ["Access", "#access"],
 ];
 
-function SectionHead({ index, kicker, title, children }: { index: string; kicker: string; title: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="eyebrow">
-        <span className="text-signal">{index}</span> / {kicker}
-      </p>
-      <h2 className="display mt-5 text-5xl sm:text-6xl">{title}</h2>
-      <p className="mt-6 max-w-md text-[15px] leading-relaxed text-fg-muted">{children}</p>
-    </div>
-  );
-}
+const FACTS = [
+  ["AES-256-GCM", "one key per file"],
+  ["Argon2id", "password hashing"],
+  ["HMAC chain", "tamper-evident log"],
+];
 
 export default function Home() {
   return (
     <>
-      <Rail items={SECTIONS} />
-
-      <main className="lg:pl-[76px]">
-        {/* Top utility line */}
-        <div className="hidden items-center justify-between px-10 pt-6 lg:flex xl:px-16">
-          <SystemStatus />
-          <nav aria-label="Account" className="flex items-center gap-8 font-mono text-[11px] tracking-wider uppercase">
-            <Link href="/login" className="text-fg-muted transition-colors hover:text-fg">
-              Sign in
-            </Link>
-            <Link href="/register" className="text-fg transition-colors hover:text-signal">
-              Create account →
-            </Link>
-          </nav>
-        </div>
-
-        {/* 01 — Hero / Seal */}
-        <section id="seal" className="relative grid min-h-[calc(100svh-4rem)] items-center gap-14 px-4 py-16 sm:px-10 lg:grid-cols-12 xl:px-16">
-          <div className="lg:col-span-7">
-            <p className="eyebrow">Secure document vault · CS3002</p>
-            <h1 className="display mt-6 text-[clamp(3.5rem,9vw,8.5rem)]">
-              Trust
-              <br />
-              nothing.
-              <br />
-              <span className="bg-linear-to-r from-signal via-[#e4ffb0] to-ion bg-clip-text text-transparent">Seal</span>{" "}
-              <span className="[-webkit-text-stroke:1.5px_var(--fg-muted)] [color:transparent]">everything.</span>
-            </h1>
-            <p className="mt-8 max-w-lg text-lg leading-relaxed text-fg-muted">
-              Every document is encrypted with its own key before it touches disk. Every request is re-authorized. Every
-              action is written to a ledger that can&apos;t be quietly rewritten.
-            </p>
-            <div className="mt-10 flex flex-wrap items-center gap-4">
-              <Link href="/register" className="btn btn-primary">
-                Open your vault <span className="arrow">→</span>
-              </Link>
-              <a href="#envelope" className="btn btn-ghost">
-                How it&apos;s sealed
+      <header className="sticky top-0 z-30 border-b border-line bg-ink-0/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-3.5 sm:px-8">
+          <Logo />
+          <nav aria-label="Sections" className="hidden items-center gap-7 text-sm text-fg-muted md:flex">
+            {NAV.map(([label, href]) => (
+              <a key={href} href={href} className="link hover:text-fg">
+                {label}
               </a>
+            ))}
+          </nav>
+          <AccountLinks />
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl px-4 sm:px-8">
+        {/* Intro */}
+        <section className="grid items-center gap-14 overflow-x-clip pt-16 pb-20 lg:grid-cols-12 lg:pt-24 lg:pb-28">
+          <div className="lg:col-span-6">
+            <p className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-ink-2 px-3 py-1 text-sm text-fg-muted">
+              <span className="size-1.5 rounded-full bg-accent" />
+              CS3002 Information Security · Semester project
+            </p>
+            <h1 className="serif mt-6 text-5xl leading-[1.05] font-medium sm:text-6xl lg:text-7xl">
+              Zero-Trust
+              <br />
+              <em className="font-normal text-accent">Vault</em>
+            </h1>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-fg-muted">
+              A document management system where we encrypt every file and check permissions on every request.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/register" className="btn btn-primary">
+                Create an account
+              </Link>
+              <a href="#how" className="btn btn-ghost">
+                See how it works
+              </a>
+            </div>
+            <dl className="mt-12 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-6">
+              {FACTS.map(([k, v]) => (
+                <div key={k}>
+                  <dt className="font-medium">{k}</dt>
+                  <dd className="text-sm text-fg-faint">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="lg:col-span-6 lg:pl-8">
+            <SealCard />
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how" className="scroll-mt-20 border-t border-line py-24">
+          <div className="mb-12 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <h2 className="serif text-4xl font-medium">How it works</h2>
+            <p className="max-w-md text-fg-muted">
+              What happens to a file from upload to download. Click through the steps.
+            </p>
+          </div>
+          <FlowSteps />
+        </section>
+
+        {/* Encryption */}
+        <section id="encryption" className="scroll-mt-20 border-t border-line pt-24 pb-28">
+          <div className="grid gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <h2 className="serif text-4xl font-medium">How files are encrypted</h2>
+              <p className="mt-5 leading-relaxed text-fg-muted">
+                We use AES-256-GCM. Besides hiding the contents, GCM adds an authentication tag, so if even one bit of
+                the stored file changes, decryption fails instead of giving back wrong data.
+              </p>
+              <p className="mt-4 leading-relaxed text-fg-muted">
+                Try it: the panel runs the same algorithm in your browser. Change the text, then flip a bit.
+              </p>
+            </div>
+            <div className="lg:col-span-7">
+              <CipherConsole />
             </div>
           </div>
 
-          <div className="relative lg:col-span-5 lg:mt-32">
-            <span
-              aria-hidden
-              className="absolute top-0 -left-8 hidden font-mono text-[10px] tracking-[0.3em] text-fg-faint uppercase [writing-mode:vertical-rl] xl:block"
-            >
-              WebCrypto · runs in this tab
-            </span>
-            <div aria-hidden className="absolute -inset-10 -z-10 bg-[radial-gradient(closest-side,rgba(145,132,255,0.18),transparent)]" />
-            <CipherConsole />
-            <p className="mt-3 font-mono text-[11px] leading-relaxed text-fg-faint">
-              Try it: edit the text, then flip a single bit. GCM&apos;s auth tag refuses the whole message.
-            </p>
-          </div>
-        </section>
-
-        {/* 02 — Envelope encryption */}
-        <section id="envelope" className="border-t border-line px-4 py-28 sm:px-10 xl:px-16">
-          <div className="grid gap-16 lg:grid-cols-12">
-            <Reveal className="lg:col-span-4">
-              <SectionHead index="02" kicker="Envelope encryption" title={<>One key per&nbsp;file.</>}>
-                A fresh 256-bit data key seals each document. That key is itself wrapped by a master key that lives outside
-                the database — so a stolen database, or a stolen storage folder, is just noise.
-              </SectionHead>
-              <ul className="mt-10 space-y-3 font-mono text-[12px] text-fg-muted">
-                <li>
-                  <span className="text-signal">AES-256-GCM</span> confidentiality + integrity
-                </li>
-                <li>
-                  <span className="text-ion">96-bit nonce</span> random, never reused
-                </li>
-                <li>
-                  <span className="text-amber">Rotation</span> re-wrap keys, not files
-                </li>
-              </ul>
-            </Reveal>
-            <Reveal delay={120} className="lg:col-span-8 lg:pt-16">
-              <KeyEnvelope />
-            </Reveal>
-          </div>
-        </section>
-
-        {/* 03 — Ledger (full bleed, title right-aligned for asymmetry) */}
-        <section id="ledger" className="relative border-t border-line bg-ink-1/60 px-4 py-28 sm:px-10 xl:px-16">
-          <Reveal className="ml-auto max-w-xl text-right [&_p]:ml-auto">
-            <SectionHead index="03" kicker="Tamper-evident audit" title={<>A ledger that remembers.</>}>
-              Each entry carries the hash of the one before it. Rewrite or delete a single row and every link after it stops
-              verifying. Go ahead — try to cover your tracks.
-            </SectionHead>
-          </Reveal>
-          <Reveal delay={100} className="mt-16">
-            <HashLedger />
-          </Reveal>
-        </section>
-
-        {/* 04 — Access */}
-        <section id="access" className="border-t border-line px-4 py-28 sm:px-10 xl:px-16">
-          <Reveal className="max-w-2xl">
-            <SectionHead index="04" kicker="Zero-trust access" title={<>Hiding a button is not security.</>}>
-              Roles are enforced by the server on every single request — upload, download, share, revoke. Even the
-              administrator can&apos;t read your files.
-            </SectionHead>
-          </Reveal>
-          <Reveal delay={100} className="mt-16">
-            <AccessMatrix />
-          </Reveal>
-        </section>
-
-        {/* Closing */}
-        <footer className="border-t border-line px-4 py-16 sm:px-10 xl:px-16">
-          <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
-            <p className="display max-w-3xl text-4xl text-fg-muted sm:text-5xl">
-              Not the largest system. <span className="text-fg">A defensible one.</span>
-            </p>
-            <div className="flex flex-col items-start gap-4 lg:items-end">
-              <Link href="/register" className="btn btn-primary">
-                Create account <span className="arrow">→</span>
-              </Link>
-              <p className="font-mono text-[11px] tracking-wider text-fg-faint uppercase">
-                Zero-Trust Vault · CS3002 Information Security
+          <div className="mt-24 grid items-center gap-12 lg:grid-cols-12">
+            <div className="order-2 lg:order-1 lg:col-span-8">
+              <div className="panel p-5 sm:p-7">
+                <KeyEnvelope />
+              </div>
+            </div>
+            <div className="order-1 lg:order-2 lg:col-span-4">
+              <h3 className="serif text-2xl font-medium">Where the keys live</h3>
+              <p className="mt-3 leading-relaxed text-fg-muted">
+                Each file has its own data key. We encrypt that key with a master key and store only the encrypted
+                version in the database. The master key stays in the server&apos;s <code className="font-mono text-[14px]">.env</code> file.
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-fg-faint">
+                A copy of the database or the storage folder on its own can&apos;t be decrypted. If someone gets the
+                server and the <code className="font-mono">.env</code> file together, that protection is lost. We cover
+                this in our threat model.
               </p>
             </div>
           </div>
-        </footer>
+        </section>
       </main>
+
+      {/* Audit log: full-width band */}
+      <section id="audit" className="scroll-mt-20 bg-ink-1 py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
+          <div className="grid gap-6 md:grid-cols-12 md:items-end">
+            <h2 className="serif text-4xl font-medium md:col-span-5">Audit log</h2>
+            <p className="leading-relaxed text-fg-muted md:col-span-7">
+              We log logins, uploads, downloads, shares, revokes and denied requests. Each row stores the hash of the row
+              before it, so editing or deleting one row breaks the chain from that point on. Try editing a row.
+            </p>
+          </div>
+          <div className="mt-10">
+            <HashLedger />
+          </div>
+          <p className="mt-4 text-sm text-fg-faint">
+            Sample data. The real log uses HMAC-SHA256 with a secret key and never stores passwords, keys or file contents.
+          </p>
+        </div>
+      </section>
+
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-8">
+        {/* Access */}
+        <section id="access" className="scroll-mt-20 py-24">
+          <h2 className="serif text-4xl font-medium">Who can do what</h2>
+          <p className="mt-3 mb-10 max-w-xl text-fg-muted">
+            The server checks these rules on every request. Hiding a button in the UI isn&apos;t enough. Click a role to
+            see the check.
+          </p>
+          <div className="panel p-5 sm:p-7">
+            <AccessMatrix />
+          </div>
+        </section>
+      </div>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-10 text-sm text-fg-faint sm:flex-row sm:justify-between sm:px-8">
+          <div className="flex items-center gap-2.5 text-fg">
+            <LogoMark />
+            <span className="serif font-semibold">Zero-Trust Vault</span>
+          </div>
+          <p>
+            CS3002 Information Security, FAST-NUCES Chiniot-Faisalabad
+            {TEAM.length > 0 && <> · {TEAM.join(", ")}</>}
+          </p>
+          <p>Next.js · FastAPI · SQLite</p>
+        </div>
+      </footer>
     </>
   );
 }
