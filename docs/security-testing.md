@@ -10,7 +10,7 @@ modify the database or storage files take a backup first and restore it afterwar
 # backend running on http://localhost:8000
 backend/.venv/bin/python attacks/run_all.py        # all 7 scenarios
 backend/.venv/bin/python attacks/run_all.py 3 7    # selected scenarios
-cd backend && .venv/bin/pytest -q                  # 45 automated tests
+cd backend && .venv/bin/pytest -q                  # 46 automated tests
 ```
 
 The full console output of every scenario is saved in [`docs/evidence/`](evidence/) (`scenario-1.txt` … `scenario-7.txt`).
@@ -199,7 +199,7 @@ There are two independent checks: the AES-GCM authentication tag, then the SHA-2
 
 ## Automated test suite
 
-45 `pytest` tests in `backend/tests/` cover the same properties without a running server:
+46 `pytest` tests in `backend/tests/` cover the same properties without a running server:
 
 | File | Covers |
 |---|---|

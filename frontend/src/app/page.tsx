@@ -10,7 +10,7 @@ import { PasswordHashAnatomy } from "@/components/viz/PasswordHashAnatomy";
 import { SealCard } from "@/components/viz/SealCard";
 
 // Add the team members' names / roll numbers here; the line is hidden while empty.
-const TEAM: string[] = [];
+const TEAM: string[] = ["Muhammad Ali (23F-3016)", "Abdul Wahab (23F-3043)", "Muhammad Tayyab (23F-3058)"];
 
 const NAV = [
   ["How it works", "#how"],

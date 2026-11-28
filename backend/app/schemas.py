@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 USERNAME_PATTERN = r"^[a-z0-9_.-]{3,32}$"
 
@@ -30,6 +30,12 @@ class RegisterIn(BaseModel):
         if not re.fullmatch(USERNAME_PATTERN, v):
             raise ValueError("3-32 characters: lowercase letters, digits, . _ -")
         return v
+
+    @model_validator(mode="after")
+    def _password_not_username(self) -> "RegisterIn":
+        if self.password.strip().lower() == self.username:
+            raise ValueError("Password must be different from the username")
+        return self
 
 
 class LoginIn(BaseModel):

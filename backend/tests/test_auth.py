@@ -119,3 +119,8 @@ def test_audit_deletion_is_detected(client):
         db.commit()
         report = verify_chain(db)
     assert not report["ok"] and report["broken_at"] == 3
+
+
+def test_password_equal_to_username_rejected(client):
+    r = client.post("/auth/register", json={"username": "longusername1", "password": "LongUsername1"})
+    assert r.status_code == 422

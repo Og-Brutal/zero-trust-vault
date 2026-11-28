@@ -31,3 +31,5 @@ backend/*.db-wal
 # --- Attack demo runtime state ---
 attacks/.accounts.json
 attacks/__pycache__/
+docs
+PROJECT_PLAN.md
