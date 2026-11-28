@@ -6,6 +6,7 @@ import { CipherConsole } from "@/components/viz/CipherConsole";
 import { FlowSteps } from "@/components/viz/FlowSteps";
 import { HashLedger } from "@/components/viz/HashLedger";
 import { KeyEnvelope } from "@/components/viz/KeyEnvelope";
+import { PasswordHashAnatomy } from "@/components/viz/PasswordHashAnatomy";
 import { SealCard } from "@/components/viz/SealCard";
 
 // Add the team members' names / roll numbers here; the line is hidden while empty.
@@ -13,6 +14,7 @@ const TEAM: string[] = [];
 
 const NAV = [
   ["How it works", "#how"],
+  ["Passwords", "#passwords"],
   ["Encryption", "#encryption"],
   ["Audit log", "#audit"],
   ["Access", "#access"],
@@ -88,6 +90,35 @@ export default function Home() {
             </p>
           </div>
           <FlowSteps />
+        </section>
+
+        {/* Passwords */}
+        <section id="passwords" className="scroll-mt-20 border-t border-line py-24">
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7 lg:order-2">
+              <div className="panel p-6 sm:p-8">
+                <PasswordHashAnatomy />
+              </div>
+            </div>
+            <div className="lg:col-span-5 lg:order-1">
+              <h2 className="serif text-4xl font-medium">What we do with your password</h2>
+              <p className="mt-5 leading-relaxed text-fg-muted">
+                We never store it. The server runs it through Argon2id and keeps only the result, which looks like the line
+                on the right. Hover over each part to see what it means.
+              </p>
+              <ul className="mt-6 space-y-2.5 text-sm text-fg-muted">
+                <li className="flex gap-2.5">
+                  <span className="text-accent">✓</span>Your session lives in an HttpOnly cookie, so scripts on the page can&apos;t read it.
+                </li>
+                <li className="flex gap-2.5">
+                  <span className="text-accent">✓</span>Sign-in attempts are rate-limited and every attempt is written to the audit log.
+                </li>
+                <li className="flex gap-2.5">
+                  <span className="text-accent">✓</span>Signing out cancels the session on the server, not just in your browser.
+                </li>
+              </ul>
+            </div>
+          </div>
         </section>
 
         {/* Encryption */}
