@@ -141,6 +141,26 @@ body {
   animation: swap-in 0.3s var(--ease);
 }
 
+/* Sign in <-> sign up: the form slides in from its side */
+@keyframes auth-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@keyframes auth-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.auth-in-left {
+  animation: auth-in-left 0.45s var(--ease) both;
+}
+.auth-in-right {
+  animation: auth-in-right 0.45s var(--ease) both;
+}
+
 /* Upload pipeline */
 @keyframes ring-spin {
   to {

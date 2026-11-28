@@ -41,7 +41,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             {/* paper stack behind the card; it tilts the other way when the page changes */}
             <div
               aria-hidden
-              className="panel absolute inset-0 translate-x-2 translate-y-2 transition-transform duration-500"
+              className="panel absolute inset-0 transition-transform duration-500"
               style={{ transform: `translate(8px, 8px) rotate(${fromRight ? -1.5 : 1.5}deg)`, transitionTimingFunction: "var(--ease)" }}
             />
             <div
