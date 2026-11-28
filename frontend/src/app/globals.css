@@ -1,26 +1,223 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Zero-Trust Vault — design tokens (see frontend/DESIGN.md)
+   Dark-first. Surfaces are layered "ink" tones; accents carry meaning:
+     signal = sealed / verified / OK      ion   = keys / identity / permissions
+     flare  = tampered / denied / danger  amber = warning / expiring
+   ========================================================================== */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink-0: #05060a; /* page floor */
+  --ink-1: #090b12; /* sunken */
+  --ink-2: #0e111a; /* surface */
+  --ink-3: #151926; /* raised */
+  --ink-4: #1d2233; /* hover / active */
+
+  --line: rgba(150, 165, 215, 0.09);
+  --line-strong: rgba(150, 165, 215, 0.18);
+
+  --fg: #e8ebf4;
+  --fg-muted: #8d95aa;
+  --fg-faint: #6a7189;
+
+  --signal: #c6ff4d;
+  --signal-dim: rgba(198, 255, 77, 0.14);
+  --ion: #9184ff;
+  --ion-dim: rgba(145, 132, 255, 0.16);
+  --flare: #ff5f57;
+  --flare-dim: rgba(255, 95, 87, 0.14);
+  --amber: #ffb547;
+
+  --radius: 3px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-ink-0: var(--ink-0);
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-faint: var(--fg-faint);
+  --color-signal: var(--signal);
+  --color-signal-dim: var(--signal-dim);
+  --color-ion: var(--ion);
+  --color-ion-dim: var(--ion-dim);
+  --color-flare: var(--flare);
+  --color-flare-dim: var(--flare-dim);
+  --color-amber: var(--amber);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+
+  --radius-sm: var(--radius);
+  --ease-out: var(--ease-out);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--ink-0);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ink-0);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* Atmosphere: two soft light sources + a faint engineering grid, fixed behind content. */
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 12% -10%, rgba(145, 132, 255, 0.16), transparent 60%),
+    radial-gradient(50rem 36rem at 95% 110%, rgba(198, 255, 77, 0.07), transparent 60%),
+    radial-gradient(40rem 30rem at 70% 30%, rgba(60, 90, 200, 0.06), transparent 70%),
+    var(--ink-0);
+}
+.atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 40% 20%, black 0%, transparent 75%);
+  opacity: 0.55;
+}
+
+::selection {
+  background: var(--signal);
+  color: var(--ink-0);
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+/* Display type: tight, heavy, slightly condensed feel */
+.display {
+  font-family: var(--font-display), var(--font-geist-sans), sans-serif;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+  font-weight: 700;
+}
+
+.eyebrow {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+/* Hairline panel: flat, sharp, lit from the top edge — not a rounded card */
+.panel {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 40%), var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px -1px auto -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line-strong) 30%, var(--line-strong) 70%, transparent);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.25rem;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  transition:
+    transform 0.35s var(--ease-out),
+    background-color 0.25s,
+    color 0.25s,
+    box-shadow 0.35s var(--ease-out);
+}
+.btn-primary {
+  background: var(--signal);
+  color: var(--ink-0);
+  box-shadow: 0 0 0 0 var(--signal-dim);
+}
+.btn-primary:hover {
+  box-shadow: 0 0 0 6px var(--signal-dim), 0 12px 40px -10px rgba(198, 255, 77, 0.5);
+  transform: translateY(-1px);
+}
+.btn-primary .arrow {
+  transition: transform 0.35s var(--ease-out);
+}
+.btn-primary:hover .arrow {
+  transform: translateX(4px);
+}
+.btn-ghost {
+  color: var(--fg);
+  border: 1px solid var(--line-strong);
+}
+.btn-ghost:hover {
+  background: var(--ink-3);
+  border-color: var(--fg-faint);
+}
+
+/* Status pulse used for live/online indicators */
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
+  100% { box-shadow: 0 0 0 8px transparent; opacity: 1; }
+}
+.pulse {
+  animation: pulse-ring 1.8s var(--ease-out) infinite;
+}
+
+/* Flow along key-hierarchy paths */
+@keyframes dash-flow {
+  to { stroke-dashoffset: -40; }
+}
+.flow {
+  stroke-dasharray: 4 6;
+  animation: dash-flow 1.6s linear infinite;
+}
+
+/* Scroll reveal (driven by <Reveal>) */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Thin custom scrollbar for horizontal ledgers */
+.scroll-x {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-4) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal { opacity: 1; transform: none; }
 }
