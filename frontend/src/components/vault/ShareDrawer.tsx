@@ -167,7 +167,7 @@ export function ShareDrawer({ doc, onClose, onCountChange }: { doc: Doc | null; 
             <label htmlFor="share-user" className="text-sm font-medium">
               Share with
             </label>
-            <div className="mt-2 flex items-center rounded-xl border border-line-strong bg-ink-2 shadow-sm transition-all focus-within:border-accent focus-within:shadow-[0_0_0_4px_var(--accent-dim)]">
+            <div className="mt-2 flex items-center rounded-xl border border-line-strong bg-ink-2 shadow-sm transition-all focus-within:shadow-[0_0_0_4px_var(--accent-dim)]">
               <span className="grid w-11 shrink-0 place-items-center">
                 {typed ? <Avatar key={typed.slice(0, 2)} name={typed} size="size-7 node-pop" /> : <span className="text-fg-faint">@</span>}
               </span>
@@ -180,7 +180,7 @@ export function ShareDrawer({ doc, onClose, onCountChange }: { doc: Doc | null; 
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                className="min-w-0 flex-1 bg-transparent py-3 pr-3 text-sm outline-none placeholder:text-fg-faint focus-visible:outline-none"
+                className="min-w-0 flex-1 bg-transparent py-3 pr-3 text-sm !outline-none placeholder:text-fg-faint focus:!outline-none focus:!ring-0 focus:!border-0 focus:!shadow-none"
               />
             </div>
 
