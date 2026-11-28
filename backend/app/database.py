@@ -34,7 +34,22 @@ def get_db() -> Iterator[Session]:
         db.close()
 
 
+# Defence in depth for the audit log: the database itself refuses UPDATE and
+# DELETE on audit rows, so the application (or an SQL injection through it) can
+# only append. Someone with direct access to the database file can drop these
+# triggers; the HMAC hash chain is what detects that kind of tampering.
+AUDIT_TRIGGERS = [
+    """CREATE TRIGGER IF NOT EXISTS audit_logs_no_update BEFORE UPDATE ON audit_logs
+       BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END""",
+    """CREATE TRIGGER IF NOT EXISTS audit_logs_no_delete BEFORE DELETE ON audit_logs
+       BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END""",
+]
+
+
 def init_db() -> None:
     from app import models  # noqa: F401  (register tables)
 
     Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        for sql in AUDIT_TRIGGERS:
+            conn.exec_driver_sql(sql)
