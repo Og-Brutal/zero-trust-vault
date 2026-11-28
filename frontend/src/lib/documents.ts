@@ -34,7 +34,9 @@ export const shareDocument = (id: string, username: string, role: "viewer" | "ed
     method: "POST",
     body: expiresInDays ? { username, role, expires_in_days: expiresInDays } : { username, role },
   });
-export const revokeAccess = (id: string, userId: string) =>
+export type VerifyResult = { ok: boolean; checked_at: string; sha256: string; reason: string | null };
+export const verifyDocument = (id: string) => api<VerifyResult>(`/documents/${enc(id)}/verify`);
+export const revokeAccess =(id: string, userId: string) =>
   api<void>(`/documents/${enc(id)}/share/${enc(userId)}`, { method: "DELETE" });
 
 /** Upload a new file (POST) or a new version of an existing one (PUT), with real progress events. */

@@ -1,9 +1,21 @@
 "use client";
 
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useCallback, useRef, useState } from "react";
 import { Avatar } from "@/components/AppHeader";
+import { IntegrityCheck } from "@/components/vault/IntegrityCheck";
 import { ApiError } from "@/lib/api";
-import { ACCEPT, deleteDocument, downloadDocument, extOf, formatSize, timeAgo, uploadDocument, type Doc, type Role } from "@/lib/documents";
+import {
+  ACCEPT,
+  deleteDocument,
+  downloadDocument,
+  extOf,
+  formatSize,
+  timeAgo,
+  uploadDocument,
+  type Doc,
+  type Role,
+  type VerifyResult,
+} from "@/lib/documents";
 
 type RowState = { busy?: "download" | "delete" | "replace"; progress?: number; confirm?: boolean; error?: string; ok?: string };
 
@@ -36,6 +48,15 @@ export function DocumentTable({
   const set = (id: string, s: RowState) => setState((m) => ({ ...m, [id]: s }));
   const fileInput = useRef<HTMLInputElement>(null);
   const replacing = useRef<Doc | null>(null);
+  // Integrity checks: which rows are running one (value = run number, to allow re-runs) and their last result.
+  const [checking, setChecking] = useState<Record<string, number>>({});
+  const [verified, setVerified] = useState<Record<string, VerifyResult>>({});
+  const recordResult = useCallback((id: string, r: VerifyResult) => setVerified((m) => ({ ...m, [id]: r })), []);
+
+  function verify(doc: Doc) {
+    setChecking((m) => ({ ...m, [doc.id]: (m[doc.id] ?? 0) + 1 }));
+    setOpen(doc.id);
+  }
 
   async function download(doc: Doc) {
     set(doc.id, { busy: "download" });
@@ -133,6 +154,12 @@ export function DocumentTable({
                           </span>
                           <span className="block text-xs text-fg-faint">
                             {mine ? (d.shared_with ? `Shared with ${d.shared_with} ${d.shared_with === 1 ? "person" : "people"}` : "Only you") : `From ${d.owner_username}`}
+                            {verified[d.id] && (
+                              <span className={`ml-2 inline-flex items-center gap-1 ${verified[d.id].ok ? "text-accent" : "font-medium text-danger"}`}>
+                                <span className="size-1.5 rounded-full bg-current" />
+                                {verified[d.id].ok ? `Verified ${timeAgo(verified[d.id].checked_at)}` : "Modified in storage"}
+                              </span>
+                            )}
                           </span>
                         </span>
                       </button>
@@ -164,6 +191,9 @@ export function DocumentTable({
                             className="font-medium text-accent hover:underline disabled:opacity-50"
                           >
                             {s.busy === "download" ? "Decrypting…" : "Download"}
+                          </button>
+                          <button type="button" onClick={() => verify(d)} className="text-fg-muted hover:text-fg">
+                            Verify
                           </button>
                           {(d.my_role === "owner" || d.my_role === "editor") && (
                             <button
@@ -200,6 +230,11 @@ export function DocumentTable({
                           </p>
                         )}
                         {s.ok && <p className="swap-in mb-1 text-accent">{s.ok}</p>}
+                        {isOpen && checking[d.id] && (
+                          <div className="mb-4">
+                            <IntegrityCheck key={checking[d.id]} doc={d} onResult={recordResult} />
+                          </div>
+                        )}
                         {isOpen && <Details doc={d} />}
                       </td>
                     </tr>
