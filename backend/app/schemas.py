@@ -1,6 +1,6 @@
 """Request/response shapes. Pydantic rejects anything that doesn't match."""
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
@@ -54,9 +54,31 @@ class DocumentOut(BaseModel):
     sha256: str
     owner_id: str
     owner_username: str
-    my_role: str  # "owner" for now; "editor"/"viewer" once sharing exists
+    my_role: Literal["owner", "editor", "viewer"]
+    shared_with: int = 0  # number of people with access (only filled in for the owner)
     created_at: UTCDatetime
     updated_at: UTCDatetime
+
+
+class ShareIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(min_length=3, max_length=32)
+    role: Literal["viewer", "editor"]  # "owner" can't be granted: ownership never transfers
+    expires_in_days: int | None = Field(default=None, ge=1, le=365)
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def _normalise(cls, v: str) -> str:
+        return v.strip().lower() if isinstance(v, str) else v
+
+
+class PermissionOut(BaseModel):
+    user_id: str
+    username: str
+    role: Literal["owner", "editor", "viewer"]
+    granted_at: UTCDatetime
+    expires_at: UTCDatetime | None = None
 
 
 class UserOut(BaseModel):
@@ -66,3 +88,8 @@ class UserOut(BaseModel):
     username: str
     role: str
     created_at: UTCDatetime
+
+
+class AdminUserOut(UserOut):
+    is_active: bool
+    documents: int
