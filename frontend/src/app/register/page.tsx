@@ -28,6 +28,7 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    // Single redirect point: runs once the user is known (on load or right after sign-in).
     if (!loading && user) router.replace("/vault");
   }, [loading, user, router]);
 
@@ -43,7 +44,6 @@ export default function RegisterPage() {
     setBusy(true);
     try {
       await register(username.trim().toLowerCase(), password);
-      router.replace("/vault");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't create the account.");
     } finally {

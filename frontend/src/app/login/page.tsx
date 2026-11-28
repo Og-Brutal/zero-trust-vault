@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    // Single redirect point: runs once the user is known (on load or right after sign-in).
     if (!loading && user) router.replace("/vault");
   }, [loading, user, router]);
 
@@ -26,7 +27,6 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await login(username, password);
-      router.replace("/vault");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Sign-in failed.");
       setPassword("");
