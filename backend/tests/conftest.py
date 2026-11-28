@@ -46,3 +46,11 @@ def make_client():
     yield _make
     for c in clients:
         c.__exit__(None, None, None)
+
+
+def drop_audit_triggers(db):
+    """Simulates an attacker who has the raw SQLite file and removes the append-only triggers."""
+    from sqlalchemy import text
+
+    db.execute(text("DROP TRIGGER IF EXISTS audit_logs_no_update"))
+    db.execute(text("DROP TRIGGER IF EXISTS audit_logs_no_delete"))

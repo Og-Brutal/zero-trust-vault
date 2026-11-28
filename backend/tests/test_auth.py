@@ -5,7 +5,7 @@ from app.models import AuditLog, User
 from app.security.tokens import COOKIE_NAME
 from app.services.audit import verify_chain
 
-from .conftest import PASSWORD
+from .conftest import PASSWORD, drop_audit_triggers
 
 
 def register(c, username="ayesha", password=PASSWORD):
@@ -103,6 +103,7 @@ def test_auth_events_are_audited_without_secrets(client, make_client):
 def test_audit_tampering_is_detected(client):
     register(client)
     with SessionLocal() as db:
+        drop_audit_triggers(db)  # attacker with direct access to the database file
         db.execute(text("UPDATE audit_logs SET result = 'fail' WHERE id = 1"))
         db.commit()
         report = verify_chain(db)
@@ -113,6 +114,7 @@ def test_audit_deletion_is_detected(client):
     register(client)
     client.post("/auth/logout")
     with SessionLocal() as db:
+        drop_audit_triggers(db)
         db.execute(text("DELETE FROM audit_logs WHERE id = 2"))
         db.commit()
         report = verify_chain(db)
