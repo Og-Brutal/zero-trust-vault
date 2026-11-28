@@ -8,19 +8,40 @@ export type Doc = {
   sha256: string;
   owner_id: string;
   owner_username: string;
-  my_role: "owner" | "editor" | "viewer";
+  my_role: Role;
+  shared_with: number;
   created_at: string;
   updated_at: string;
 };
 
-export const listDocuments = () => api<Doc[]>("/documents");
-export const deleteDocument = (id: string) => api<void>(`/documents/${encodeURIComponent(id)}`, { method: "DELETE" });
+export type Role = "owner" | "editor" | "viewer";
 
-/** Upload with real progress events (fetch has no upload progress, so XHR). */
-export function uploadDocument(file: File, onProgress: (fraction: number) => void): Promise<Doc> {
+export type Grant = {
+  user_id: string;
+  username: string;
+  role: Role;
+  granted_at: string;
+  expires_at: string | null;
+};
+
+const enc = encodeURIComponent;
+
+export const listDocuments = () => api<Doc[]>("/documents");
+export const deleteDocument = (id: string) => api<void>(`/documents/${enc(id)}`, { method: "DELETE" });
+export const listPermissions = (id: string) => api<Grant[]>(`/documents/${enc(id)}/permissions`);
+export const shareDocument = (id: string, username: string, role: "viewer" | "editor", expiresInDays: number | null) =>
+  api<Grant>(`/documents/${enc(id)}/share`, {
+    method: "POST",
+    body: expiresInDays ? { username, role, expires_in_days: expiresInDays } : { username, role },
+  });
+export const revokeAccess = (id: string, userId: string) =>
+  api<void>(`/documents/${enc(id)}/share/${enc(userId)}`, { method: "DELETE" });
+
+/** Upload a new file (POST) or a new version of an existing one (PUT), with real progress events. */
+export function uploadDocument(file: File, onProgress: (fraction: number) => void, replaceId?: string): Promise<Doc> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_URL}/documents`);
+    xhr.open(replaceId ? "PUT" : "POST", replaceId ? `${API_URL}/documents/${enc(replaceId)}` : `${API_URL}/documents`);
     xhr.withCredentials = true;
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => {
