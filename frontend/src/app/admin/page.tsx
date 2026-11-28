@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AdminTabs } from "@/components/AdminTabs";
 import { AppHeader, Avatar } from "@/components/AppHeader";
 import { ApiError } from "@/lib/api";
 import { listUsers, setUserActive, type AdminUser } from "@/lib/admin";
@@ -57,7 +58,10 @@ export default function AdminPage() {
     <div className="min-h-screen">
       <AppHeader onSigningOut={() => (leaving.current = true)} />
 
-      <main className="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-8">
+      <main className="mx-auto max-w-6xl px-4 pt-8 pb-20 sm:px-8">
+        <div className="mb-10">
+          <AdminTabs />
+        </div>
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <p className="text-fg-muted">Administration</p>

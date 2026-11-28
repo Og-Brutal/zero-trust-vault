@@ -154,10 +154,10 @@ export function DocumentTable({
                           </span>
                           <span className="block text-xs text-fg-faint">
                             {mine ? (d.shared_with ? `Shared with ${d.shared_with} ${d.shared_with === 1 ? "person" : "people"}` : "Only you") : `From ${d.owner_username}`}
-                            {verified[d.id] && (
-                              <span className={`ml-2 inline-flex items-center gap-1 ${verified[d.id].ok ? "text-accent" : "font-medium text-danger"}`}>
+                            {verified[d.id] && !verified[d.id].ok && (
+                              <span className="ml-2 inline-flex items-center gap-1 font-medium text-danger">
                                 <span className="size-1.5 rounded-full bg-current" />
-                                {verified[d.id].ok ? `Verified ${timeAgo(verified[d.id].checked_at)}` : "Modified in storage"}
+                                Modified in storage
                               </span>
                             )}
                           </span>
