@@ -90,6 +90,45 @@ class UserOut(BaseModel):
     created_at: UTCDatetime
 
 
+class VerifyOut(BaseModel):
+    ok: bool
+    checked_at: UTCDatetime
+    sha256: str
+    reason: str | None = None
+
+
+class AuditOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ts: str
+    user_id: str | None
+    username: str | None
+    action: str
+    target: str | None
+    result: str
+    ip: str | None
+    details: str | None
+    prev_hash: str
+    entry_hash: str
+
+
+class ChainOut(BaseModel):
+    ok: bool
+    checked: int
+    broken_at: int | None
+    reason: str | None
+
+
+class SuspiciousOut(BaseModel):
+    username: str
+    failed_logins: int
+    denied: int
+    integrity_failures: int
+    last_seen: str
+    reasons: list[str]
+
+
 class AdminUserOut(UserOut):
     is_active: bool
     documents: int

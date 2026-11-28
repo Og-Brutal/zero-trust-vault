@@ -19,7 +19,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Document, Permission, User, utcnow
-from app.schemas import DocumentOut, PermissionOut, ShareIn
+from app.schemas import DocumentOut, PermissionOut, ShareIn, VerifyOut
 from app.security.authz import authorize, is_active_grant
 from app.security.crypto import IntegrityError
 from app.services import audit, storage
@@ -145,6 +145,22 @@ def download(doc_id: str, request: Request, user: User = Depends(get_current_use
             "X-Content-SHA256": doc.sha256,
         },
     )
+
+
+@router.get("/{doc_id}/verify", response_model=VerifyOut)
+def verify(doc_id: str, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Check that the stored file hasn't been modified: unwrap the key, check the GCM tag,
+    compare the SHA-256 with the one recorded at upload. Returns only the verdict, never the contents."""
+    doc, _ = authorize(db, doc_id, user, "view", request)
+    try:
+        data = storage.open_sealed(doc)
+        del data
+        ok, reason = True, None
+    except IntegrityError as exc:
+        ok, reason = False, str(exc)
+
+    audit.record(db, "VERIFY", request=request, user=user, target=doc.id, result="ok" if ok else "fail", details=reason)
+    return VerifyOut(ok=ok, checked_at=utcnow(), sha256=doc.sha256, reason=reason)
 
 
 @router.put("/{doc_id}", response_model=DocumentOut)
