@@ -32,4 +32,3 @@ backend/*.db-wal
 attacks/.accounts.json
 attacks/__pycache__/
 docs
-PROJECT_PLAN.md
