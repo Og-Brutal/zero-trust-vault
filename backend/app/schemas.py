@@ -1,9 +1,14 @@
 """Request/response shapes. Pydantic rejects anything that doesn't match."""
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 USERNAME_PATTERN = r"^[a-z0-9_.-]{3,32}$"
+
+# SQLite hands back naive datetimes. Everything is stored in UTC, so mark it as
+# UTC; otherwise browsers read the time as local and show it hours off.
+UTCDatetime = Annotated[datetime, AfterValidator(lambda d: d if d.tzinfo else d.replace(tzinfo=timezone.utc))]
 
 
 class RegisterIn(BaseModel):
@@ -39,10 +44,25 @@ class LoginIn(BaseModel):
         return v.strip().lower() if isinstance(v, str) else v
 
 
+class DocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    filename: str
+    content_type: str
+    size: int
+    sha256: str
+    owner_id: str
+    owner_username: str
+    my_role: str  # "owner" for now; "editor"/"viewer" once sharing exists
+    created_at: UTCDatetime
+    updated_at: UTCDatetime
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
     username: str
     role: str
-    created_at: datetime
+    created_at: UTCDatetime

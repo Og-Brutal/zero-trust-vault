@@ -6,7 +6,7 @@ enumerated. Passwords are only ever stored as Argon2id hashes.
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -47,6 +47,29 @@ class LoginSession(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(256), nullable=True)
+
+
+class Document(Base):
+    """Metadata for one stored file. The file itself is only on disk, encrypted.
+
+    What an attacker learns from this table alone: filenames, sizes, owners,
+    timestamps and hashes (metadata). Not the contents: wrapped_dek can't be
+    unwrapped without the MASTER_KEY, which isn't in the database.
+    """
+
+    __tablename__ = "documents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    filename: Mapped[str] = mapped_column(String(200))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size: Mapped[int] = mapped_column(Integer)  # plaintext size in bytes
+    storage_name: Mapped[str] = mapped_column(String(64), unique=True)  # random name of the .bin file
+    nonce: Mapped[bytes] = mapped_column(LargeBinary(12))
+    wrapped_dek: Mapped[bytes] = mapped_column(LargeBinary(60))  # DEK encrypted with the master key
+    sha256: Mapped[str] = mapped_column(String(64))  # hash of the plaintext, checked after decryption
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class AuditLog(Base):
