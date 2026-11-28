@@ -1,0 +1,36 @@
+[run at 2026-11-28 16:08:59 UTC against http://localhost:8000]
+==============================================================================
+Scenario 3: Storage exposure
+Threat : Theft of the storage folder and/or app.db (backup leak, stolen disk)
+Asset  : Document contents and keys
+==============================================================================
+
+> Alice uploads a file containing a recognisable marker
+    plaintext size               2480 bytes
+
+> Attacker reads every file in backend/storage/
+    files found                  16
+    example file name            45623a63496744a5935c9d9da6303a9d.bin
+    [PASS] marker text not found in any stored file
+    [PASS] no stored file name reveals the original name
+    this document on disk        2496 bytes = 2480 + 16-byte GCM tag
+    first 32 bytes (hex)         88322a9cb33cabf40b85f066b83690d5411b9f9c56249578685e878565bbd55c
+    entropy (bits per byte)      7.912 of 8.000 (plaintext: 4.724)
+    [PASS] ciphertext looks random (entropy > 7.5)
+
+> Attacker also has app.db: what does the documents table reveal?
+    filename                     medical-record.txt
+    size / owner / time          2480 bytes / atk_alice_7dde62 / 2026-11-28 16:08:59.201364
+    sha256 of plaintext          11620ced6ccc3e477e096a504a9a872a…
+    wrapped data key             60 bytes (encrypted with the master key)
+    password stored as           $argon2id$v=19$m=65536,t=3,p=4$…
+    [PASS] passwords are Argon2id hashes, not plaintext
+
+> Attacker tries to decrypt the file with what is in the database
+    [PASS] decryption fails (wrapped key used as the AES key)
+    [PASS] decryption fails (random 256-bit key)
+
+  Note: What CAN be learned from a storage + DB copy: file names, sizes, owners, timestamps, who shared with whom, SHA-256 of contents (lets an attacker confirm a guessed file), Argon2id password hashes (offline guessing, slow by design). What CANNOT: any file contents or data keys, without the MASTER_KEY in backend/.env. Limitation: if the server's .env is stolen too, everything can be decrypted. Fix: keep the master key in a KMS/HSM or derive it from a secret entered at startup; encrypt file names.
+
+------------------------------------------------------------------------------
+Result: 6/6 checks passed

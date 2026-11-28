@@ -1,0 +1,33 @@
+[run at 2026-11-28 16:08:59 UTC against http://localhost:8000]
+==============================================================================
+Scenario 6: Access after revocation
+Threat : A former collaborator keeps using a shared document
+Asset  : Alice's shared document
+==============================================================================
+
+> Alice shares with Bob (viewer); Bob downloads a copy
+    [PASS] Bob's download works while shared
+
+> Alice revokes Bob's access
+    [PASS] revoke -> 204
+
+> Bob tries again with the SAME session (no re-login)
+    download                     404
+    [PASS] download refused immediately (404)
+    metadata                     404
+    [PASS] metadata refused immediately (404)
+    [PASS] document gone from Bob's list
+    [PASS] revocation recorded in audit log
+
+> Time-limited sharing
+    expires_at                   2026-11-29T16:08:59.548434Z
+    [PASS] grant has an expiry date
+
+> Limitation: the copy Bob downloaded earlier
+    Bob's local copy SHA-256     22a42a07b33081c448f0e8693f6681d4…
+    [PASS] the earlier copy still exists outside the system (cannot be recalled)
+
+  Note: Revocation stops all future access on the very next request, because every request re-checks the permissions table. It cannot recall data already downloaded. Mitigations: share as viewer only when needed, use short expiry, watermark downloads, or move to a view-only (no download) mode for sensitive files.
+
+------------------------------------------------------------------------------
+Result: 8/8 checks passed

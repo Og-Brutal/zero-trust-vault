@@ -1,0 +1,37 @@
+[run at 2026-11-28 16:08:58 UTC against http://localhost:8000]
+==============================================================================
+Scenario 2: Identifier manipulation (IDOR)
+Threat : Changing an ID in a URL to reach another user's object
+Asset  : Alice's document and its sharing settings
+==============================================================================
+
+> Both users upload a file
+    Alice's doc id               b2e8601a-7231-442e-9788-ff470aaf7f2d
+    Mallory's doc id             9f25fb4a-3a9f-427c-9356-9e3c5d5a91fc
+
+> Mallory's own request works
+    [PASS] GET /documents/<mallory's id>/download -> 200
+
+> Mallory edits the URL and puts Alice's ID in it
+    GET download                 404
+    [PASS] GET on Alice's document refused (404)
+    PUT                          404
+    [PASS] PUT on Alice's document refused (404)
+    DELETE                       404
+    [PASS] DELETE on Alice's document refused (404)
+    POST share                   404
+    [PASS] POST on Alice's document refused (404)
+
+> Mallory tries to remove Bob's access to Alice's file through the revoke route
+    [PASS] revoke with a foreign document ID refused (404)
+    [PASS] Bob still has access afterwards
+
+> Guessing IDs
+    ID format                    random UUIDv4 (122 random bits), e.g. 789a995a-ec30-44b5-a916-5ff9c73e33bc
+    [PASS] 20 random guesses found nothing
+
+> Alice's file is unchanged
+    [PASS] content still the original
+
+------------------------------------------------------------------------------
+Result: 9/9 checks passed

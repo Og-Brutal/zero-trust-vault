@@ -1,0 +1,41 @@
+[run at 2026-11-28 16:08:59 UTC against http://localhost:8000]
+==============================================================================
+Scenario 5: Privilege misuse
+Threat : A viewer/editor/normal user acting beyond their permissions
+Asset  : Documents, sharing settings, admin functions
+==============================================================================
+
+> Alice shares the file with Bob as VIEWER
+    [PASS] share -> 201
+    [PASS] Bob can download (allowed)
+
+> Bob (viewer) tries owner/editor actions by calling the API directly (no buttons needed)
+    upload new version           403 Your access to this document (viewer) doesn't allow this
+    [PASS] viewer cannot upload new version (403)
+    re-share to Mallory          403 Your access to this document (viewer) doesn't allow this
+    [PASS] viewer cannot re-share to Mallory (403)
+    list permissions             403 Your access to this document (viewer) doesn't allow this
+    [PASS] viewer cannot list permissions (403)
+    delete                       403 Your access to this document (viewer) doesn't allow this
+    [PASS] viewer cannot delete (403)
+
+> Alice upgrades Bob to EDITOR
+    [PASS] editor CAN upload a new version (allowed)
+    [PASS] editor cannot delete (403)
+    [PASS] editor cannot share (403)
+    [PASS] editor cannot grant himself owner (422)
+
+> Normal users call administrator endpoints
+    /admin/users                 403
+    [PASS] /admin/users refused (403)
+    /admin/audit                 403
+    [PASS] /admin/audit refused (403)
+    /admin/audit/verify          403
+    [PASS] /admin/audit/verify refused (403)
+
+> Mass assignment: registering with an extra 'role': 'admin' field
+    register                     422
+    [PASS] extra field rejected (422), nobody can sign up as admin
+
+------------------------------------------------------------------------------
+Result: 14/14 checks passed

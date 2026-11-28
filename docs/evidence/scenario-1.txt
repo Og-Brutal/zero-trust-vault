@@ -1,0 +1,39 @@
+[run at 2026-11-28 16:08:58 UTC against http://localhost:8000]
+==============================================================================
+Scenario 1: Unauthorized document access
+Threat : A signed-in user reads someone else's confidential file
+Asset  : Alice's document (confidentiality)
+==============================================================================
+
+> Alice (atk_alice_7dde62) uploads a confidential file
+    document id                  d908da2b-f370-4492-8134-85496571747d
+
+> Mallory (atk_mallory_017648) lists her documents
+    [PASS] Alice's file does not appear in Mallory's list
+
+> Mallory requests the document directly by its ID
+    GET metadata                 404 Document not found
+    [PASS] metadata: refused with 404 (same as a missing document)
+    GET download                 404 Document not found
+    [PASS] download: refused with 404 (same as a missing document)
+    GET verify                   404 Document not found
+    [PASS] verify: refused with 404 (same as a missing document)
+    GET permissions              404 Document not found
+    [PASS] permissions: refused with 404 (same as a missing document)
+
+> An anonymous request (no session cookie)
+    GET download                 401 Not signed in
+    [PASS] anonymous request refused with 401
+
+> Audit log
+    #296                         ACCESS_DENIED denied (share: no access)
+    #295                         ACCESS_DENIED denied (view: no access)
+    #294                         ACCESS_DENIED denied (download: no access)
+    #293                         ACCESS_DENIED denied (view: no access)
+    [PASS] every denied attempt was recorded as ACCESS_DENIED
+
+> Owner is unaffected
+    [PASS] Alice can still download her file
+
+------------------------------------------------------------------------------
+Result: 8/8 checks passed

@@ -1,0 +1,37 @@
+[run at 2026-11-28 16:08:59 UTC against http://localhost:8000]
+==============================================================================
+Scenario 4: Document modification outside the app
+Threat : Tampering with ciphertext on disk; swapping files
+Asset  : Integrity of stored documents
+==============================================================================
+
+> Baseline: the file verifies and downloads
+    [PASS] verify -> ok
+
+> Attacker flips ONE bit in b44c10993fb648b6aeb8a09b66f934e2.bin
+    byte 10 before -> after      0xef -> 0xee
+    download                     409 This file failed its integrity check. It was changed or damaged in sto
+    [PASS] download refused with 409 (no modified data is returned)
+    verify                       {'ok': False, 'checked_at': '2026-11-28T16:08:59.308948Z', 'sha256': '993fcac20c717dca42f202c986c4f6ef7a3c14060d6316f37e7090ab9f8f3848', 'reason': 'authentication tag check failed'}
+    [PASS] verify reports the file as modified
+
+> File restored from backup
+    [PASS] verify -> ok again
+
+> Attacker swaps two encrypted files on disk (both valid ciphertexts)
+    [PASS] swapped file refused (document ID is bound in as GCM associated data)
+
+> Attacker deletes the stored file
+    [PASS] verify reports it missing
+
+> Audit log
+    #340                         INTEGRITY_FAIL (authentication tag check failed)
+    #337                         INTEGRITY_FAIL (authentication tag check failed)
+    #265                         INTEGRITY_FAIL (authentication tag check failed)
+    [PASS] integrity failures were recorded
+    [PASS] after restore the original content downloads
+
+  Note: Detection, not prevention: someone with disk access can still destroy or corrupt files; the app only guarantees it will never serve modified data. Fix: off-site backups so a corrupted file can be restored.
+
+------------------------------------------------------------------------------
+Result: 8/8 checks passed
