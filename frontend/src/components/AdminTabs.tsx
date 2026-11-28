@@ -19,11 +19,15 @@ export function AdminTabs() {
             key={t.href}
             href={t.href}
             aria-current={on ? "page" : undefined}
-            className={`-mb-px border-b-2 pb-2.5 text-sm transition-colors ${
-              on ? "border-accent font-medium text-fg" : "border-transparent text-fg-muted hover:text-fg"
-            }`}
+            className={`group relative -mb-px pb-2.5 text-sm transition-colors ${on ? "font-medium text-fg" : "text-fg-muted hover:text-fg"}`}
           >
             {t.label}
+            <span
+              aria-hidden
+              className={`absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-accent transition-transform duration-300 ${
+                on ? "tab-grow scale-x-100" : "scale-x-0 opacity-40 group-hover:scale-x-100"
+              }`}
+            />
           </Link>
         );
       })}

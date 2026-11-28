@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Segmented } from "@/components/Segmented";
 import { AdminTabs } from "@/components/AdminTabs";
 import { AppHeader, Avatar } from "@/components/AppHeader";
 import { ApiError } from "@/lib/api";
@@ -96,7 +97,7 @@ export default function AuditPage() {
                 value={filters.action}
                 onChange={(e) => set({ action: e.target.value })}
                 aria-label="Filter by event"
-                className="rounded-md border border-line-strong bg-ink-2 px-3 py-2 text-sm outline-none focus:border-accent"
+                className="rounded-lg border border-line bg-ink-2 px-3 py-2 text-sm !outline-none transition-shadow hover:border-line-strong focus:shadow-[0_0_0_4px_var(--accent-dim)]"
               >
                 <option value="">All events</option>
                 {AUDIT_ACTIONS.map((a) => (
@@ -110,26 +111,19 @@ export default function AuditPage() {
                 onChange={(e) => set({ username: e.target.value })}
                 placeholder="Username"
                 aria-label="Filter by username"
-                className="w-36 rounded-md border border-line-strong bg-ink-2 px-3 py-2 text-sm outline-none placeholder:text-fg-faint focus:border-accent"
+                className="w-36 rounded-lg border border-line bg-ink-2 px-3 py-2 text-sm !outline-none transition-shadow placeholder:text-fg-faint hover:border-line-strong focus:shadow-[0_0_0_4px_var(--accent-dim)]"
               />
-              <div className="inline-flex rounded-lg border border-line bg-ink-1 p-1 text-sm" role="group" aria-label="Filter by result">
-                {[
-                  ["", "All"],
-                  ["ok", "OK"],
-                  ["fail", "Failed"],
-                  ["denied", "Denied"],
-                ].map(([v, l]) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => set({ result: v })}
-                    aria-pressed={filters.result === v}
-                    className={`rounded-md px-3 py-1 transition-all ${filters.result === v ? "bg-ink-2 font-medium shadow-sm" : "text-fg-muted hover:text-fg"}`}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                label="Filter by result"
+                value={filters.result || "all"}
+                onChange={(v) => set({ result: v === "all" ? "" : v })}
+                options={[
+                  { id: "all", label: "All" },
+                  { id: "ok", label: "OK" },
+                  { id: "fail", label: "Failed" },
+                  { id: "denied", label: "Denied" },
+                ]}
+              />
               {(filters.action || filters.username || filters.result) && (
                 <button type="button" onClick={() => setFilters({ action: "", username: "", result: "" })} className="text-sm text-fg-muted hover:text-fg">
                   Clear
@@ -167,11 +161,12 @@ export default function AuditPage() {
                         </td>
                       </tr>
                     )}
-                    {entries?.map((e) => (
+                    {entries?.map((e, i) => (
                       <Fragment key={e.id}>
                         <tr
                           onClick={() => setOpen(open === e.id ? null : e.id)}
-                          className={`cursor-pointer border-t border-line first:border-t-0 transition-colors hover:bg-ink-1/70 ${
+                          style={{ animationDelay: `${Math.min(i, 20) * 20}ms` }}
+                          className={`tile-in cursor-pointer border-t border-line first:border-t-0 transition-colors hover:bg-ink-1/70 ${
                             e.result === "denied" || e.result === "fail" ? "bg-danger-dim/60" : ""
                           } ${open === e.id ? "bg-ink-1" : ""}`}
                         >
@@ -191,8 +186,8 @@ export default function AuditPage() {
                           </td>
                           <td className="py-2.5 pr-3">
                             <span
-                              className={`rounded px-1.5 py-0.5 font-mono text-[12px] ${
-                                e.result === "ok" ? "bg-ink-3 text-fg" : "bg-danger-dim text-danger"
+                              className={`rounded-md px-1.5 py-0.5 font-mono text-[12px] ring-1 ring-inset ${
+                                e.result === "ok" ? (e.action.startsWith("LOGIN") || e.action === "LOGOUT" ? "bg-ink-3 text-fg ring-line" : "bg-accent/10 text-accent ring-accent/20") : "bg-danger-dim text-danger ring-danger/20"
                               }`}
                             >
                               {e.action}
@@ -249,7 +244,7 @@ export default function AuditPage() {
                   <button
                     type="button"
                     onClick={() => setFilters({ action: "", result: "", username: s.username === "(unknown)" ? "" : s.username })}
-                    className="panel w-full p-4 text-left transition-transform hover:-translate-y-0.5"
+                    className="tile-in panel w-full p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-lg"
                   >
                     <span className="flex items-center gap-2.5">
                       <Avatar name={s.username} />

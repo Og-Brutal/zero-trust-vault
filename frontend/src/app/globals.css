@@ -242,3 +242,6 @@ body {
 @keyframes tile-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .tile-in { animation: tile-in 0.32s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .tile-in { animation: none; } }
+@keyframes tab-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tab-grow { animation: tab-grow 0.35s cubic-bezier(.3,1.2,.5,1) both; }
+@media (prefers-reduced-motion: reduce) { .tab-grow { animation: none; } }

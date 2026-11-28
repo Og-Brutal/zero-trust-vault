@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Segmented } from "@/components/Segmented";
 import { AdminTabs } from "@/components/AdminTabs";
 import { AppHeader, Avatar } from "@/components/AppHeader";
 import { ApiError } from "@/lib/api";
@@ -105,18 +106,16 @@ export default function AdminPage() {
 
         {users && (
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex rounded-lg border border-line bg-ink-1 p-1 text-sm">
-              {(["all", "active", "disabled"] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setShow(f)}
-                  className={`rounded-md px-3 py-1.5 capitalize transition-all ${show === f ? "bg-ink-2 font-medium text-fg shadow-sm" : "text-fg-muted hover:text-fg"}`}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label="Filter accounts"
+              value={show}
+              onChange={setShow}
+              options={[
+                { id: "all", label: "All", count: total },
+                { id: "active", label: "Active", count: active },
+                { id: "disabled", label: "Disabled", count: total - active },
+              ]}
+            />
             <label className="flex items-center gap-2 rounded-lg border border-line bg-ink-2 px-3 py-2 text-sm transition-shadow focus-within:shadow-[0_0_0_4px_var(--accent-dim)]">
               <svg viewBox="0 0 16 16" className="size-4 text-fg-faint" aria-hidden>
                 <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
