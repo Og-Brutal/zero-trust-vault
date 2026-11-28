@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     JWT_EXPIRE_MINUTES: int = 30
     MAX_UPLOAD_MB: int = 10
     COOKIE_SECURE: bool = False  # set True when served over HTTPS
+    LOGIN_RATE_LIMIT: str = "10/minute"  # per IP, for /auth/login and /auth/register
 
     @field_validator("MASTER_KEY", "AUDIT_HMAC_KEY", "JWT_SECRET")
     @classmethod

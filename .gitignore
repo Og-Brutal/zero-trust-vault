@@ -23,4 +23,7 @@ frontend/.next/
 .idea/
 .DS_Store
 # --- Local tooling ---
-.claude
+.claude/
+backend/dev-test-account.txt
+backend/*.db-shm
+backend/*.db-wal
