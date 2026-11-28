@@ -1,27 +1,31 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { Logo } from "@/components/Logo";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppHeader } from "@/components/AppHeader";
 import { DocumentTable } from "@/components/vault/DocumentTable";
+import { ShareDrawer } from "@/components/vault/ShareDrawer";
 import { UploadZone } from "@/components/vault/UploadZone";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatSize, listDocuments, type Doc } from "@/lib/documents";
 
+type Filter = "all" | "mine" | "shared";
+
 export default function VaultPage() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
-  const [leaving, setLeaving] = useState(false);
+  const leaving = useRef(false);
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [sharing, setSharing] = useState<Doc | null>(null);
 
   // UX redirect only. The API itself refuses every request without a valid session.
-  // Skipped while signing out, which does its own full-page navigation.
   useEffect(() => {
-    if (!loading && !user && !leaving) router.replace("/login");
-  }, [loading, user, leaving, router]);
+    if (!loading && !user && !leaving.current) router.replace("/login");
+  }, [loading, user, router]);
 
   const load = useCallback(() => {
     listDocuments()
@@ -39,45 +43,35 @@ export default function VaultPage() {
     if (user) load();
   }, [user, load]);
 
+  const closeShare = useCallback(() => setSharing(null), []);
+
   if (loading || !user) {
     return (
       <div className="grid min-h-screen place-items-center text-fg-faint" aria-busy="true">
-        {leaving ? "Signing out…" : "Loading your vault…"}
+        Loading your vault…
       </div>
     );
   }
 
-  async function signOut() {
-    setLeaving(true);
-    try {
-      await logout(); // server revokes the session
-    } finally {
-      // Full page load: drops every bit of in-memory state (document list, user) instead of
-      // a client-side transition that could race with the redirect above.
-      window.location.replace("/login");
-    }
-  }
+  const mine = docs?.filter((d) => d.my_role === "owner") ?? [];
+  const shared = docs?.filter((d) => d.my_role !== "owner") ?? [];
+  const visible = filter === "mine" ? mine : filter === "shared" ? shared : (docs ?? []);
+  const total = mine.reduce((n, d) => n + d.size, 0);
 
-  const total = docs?.reduce((n, d) => n + d.size, 0) ?? 0;
+  const tabs: { id: Filter; label: string; count: number }[] = [
+    { id: "all", label: "All", count: docs?.length ?? 0 },
+    { id: "mine", label: "Mine", count: mine.length },
+    { id: "shared", label: "Shared with me", count: shared.length },
+  ];
+
+  const markFresh = (id: string) => {
+    setFresh(id);
+    setTimeout(() => setFresh((f) => (f === id ? null : f)), 2500);
+  };
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-line bg-ink-0/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
-          <Logo />
-          <div className="flex items-center gap-4 text-sm">
-            <span className="hidden text-fg-muted sm:inline">
-              Signed in as <span className="font-medium text-fg">{user.username}</span>
-              {user.role === "admin" && (
-                <span className="ml-2 rounded-full bg-accent-dim px-2 py-0.5 text-xs font-medium text-accent">admin</span>
-              )}
-            </span>
-            <button type="button" onClick={signOut} disabled={leaving} className="btn btn-ghost py-1.5! text-sm!">
-              {leaving ? "Signing out…" : "Sign out"}
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppHeader onSigningOut={() => (leaving.current = true)} />
 
       <main className="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -88,16 +82,16 @@ export default function VaultPage() {
           {docs && docs.length > 0 && (
             <dl className="flex gap-8 text-sm">
               <div>
-                <dt className="text-fg-faint">Files</dt>
-                <dd className="serif text-2xl tabular-nums">{docs.length}</dd>
+                <dt className="text-fg-faint">Your files</dt>
+                <dd className="serif text-2xl tabular-nums">{mine.length}</dd>
+              </div>
+              <div>
+                <dt className="text-fg-faint">Shared with you</dt>
+                <dd className="serif text-2xl tabular-nums">{shared.length}</dd>
               </div>
               <div>
                 <dt className="text-fg-faint">Stored</dt>
                 <dd className="serif text-2xl tabular-nums">{formatSize(total)}</dd>
-              </div>
-              <div>
-                <dt className="text-fg-faint">Encryption</dt>
-                <dd className="serif text-2xl">AES-256</dd>
               </div>
             </dl>
           )}
@@ -107,13 +101,33 @@ export default function VaultPage() {
           <UploadZone
             onUploaded={(doc) => {
               setDocs((xs) => [doc, ...(xs ?? [])]);
-              setFresh(doc.id);
-              setTimeout(() => setFresh((f) => (f === doc.id ? null : f)), 2500);
+              setFilter((f) => (f === "shared" ? "all" : f));
+              markFresh(doc.id);
             }}
           />
         </section>
 
         <section className="mt-12" aria-label="Your files">
+          {docs && docs.length > 0 && (
+            <div role="tablist" aria-label="Filter documents" className="mb-4 inline-flex rounded-lg border border-line bg-ink-1 p-1">
+              {tabs.map((t) => (
+                <button
+                  key={t.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={filter === t.id}
+                  onClick={() => setFilter(t.id)}
+                  className={`rounded-md px-3.5 py-1.5 text-sm transition-all ${
+                    filter === t.id ? "bg-ink-2 font-medium text-fg shadow-sm" : "text-fg-muted hover:text-fg"
+                  }`}
+                >
+                  {t.label}
+                  <span className={`ml-1.5 tabular-nums ${filter === t.id ? "text-accent" : "text-fg-faint"}`}>{t.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {loadError ? (
             <p role="alert" className="rounded-md border border-danger/30 bg-danger-dim px-4 py-3 text-danger">
               {loadError}{" "}
@@ -127,16 +141,35 @@ export default function VaultPage() {
                 <div key={i} className="h-10 animate-pulse rounded bg-ink-1" />
               ))}
             </div>
-          ) : docs.length === 0 ? (
+          ) : visible.length === 0 ? (
             <div className="py-10 text-center">
-              <p className="serif text-2xl">Nothing here yet</p>
-              <p className="mt-2 text-fg-muted">Upload a file above. It&apos;s encrypted before it reaches the disk.</p>
+              <p className="serif text-2xl">{filter === "shared" ? "Nobody has shared anything with you yet" : "Nothing here yet"}</p>
+              <p className="mt-2 text-fg-muted">
+                {filter === "shared"
+                  ? "When someone shares a document with you, it shows up here."
+                  : "Upload a file above. It's encrypted before it reaches the disk."}
+              </p>
             </div>
           ) : (
-            <DocumentTable docs={docs} fresh={fresh} onDeleted={(id) => setDocs((xs) => (xs ?? []).filter((d) => d.id !== id))} />
+            <DocumentTable
+              docs={visible}
+              fresh={fresh}
+              onDeleted={(id) => setDocs((xs) => (xs ?? []).filter((d) => d.id !== id))}
+              onChanged={(doc) => {
+                setDocs((xs) => (xs ?? []).map((d) => (d.id === doc.id ? doc : d)));
+                markFresh(doc.id);
+              }}
+              onShare={setSharing}
+            />
           )}
         </section>
       </main>
+
+      <ShareDrawer
+        doc={sharing}
+        onClose={closeShare}
+        onCountChange={(id, n) => setDocs((xs) => (xs ?? []).map((d) => (d.id === id ? { ...d, shared_with: n } : d)))}
+      />
     </div>
   );
 }
