@@ -1,4 +1,4 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export class ApiError extends Error {
   constructor(
@@ -11,7 +11,7 @@ export class ApiError extends Error {
 
 type Detail = string | { msg?: string; loc?: (string | number)[] }[] | undefined;
 
-function readDetail(detail: Detail, status: number): string {
+export function readDetail(detail: Detail, status: number): string {
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail) && detail[0]) {
     const field = detail[0].loc?.at(-1);
