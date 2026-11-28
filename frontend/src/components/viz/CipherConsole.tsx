@@ -8,12 +8,12 @@ type Sealed = { nonce: Uint8Array; ct: Uint8Array };
 type Verdict = "idle" | "authentic" | "rejected";
 
 /**
- * Real AES-256-GCM in the browser (WebCrypto) as a teaching surface.
- * A throwaway key is generated per tab and never leaves it. The actual vault
- * encrypts on the server with per-document keys; this mirrors the same primitive.
+ * Real AES-256-GCM in the browser (WebCrypto). A throwaway key is generated per
+ * tab and never leaves it. The vault itself encrypts on the server with
+ * per-document keys; this demo uses the same primitive.
  */
 export function CipherConsole() {
-  const [text, setText] = useState("Q3 board minutes — strictly confidential");
+  const [text, setText] = useState("Q3 board minutes, confidential");
   const [sealed, setSealed] = useState<Sealed | null>(null);
   const [fp, setFp] = useState("");
   const [tampered, setTampered] = useState(false);
@@ -33,7 +33,7 @@ export function CipherConsole() {
     const key = keyRef.current;
     if (!key) return;
     const data = new Uint8Array(s.ct);
-    if (flip) data[0] ^= 0x01; // a single bit changed "on disk"
+    if (flip) data[0] ^= 0x01; // one bit changed "on disk"
     try {
       await crypto.subtle.decrypt({ name: "AES-GCM", iv: s.nonce as BufferSource }, key, data as BufferSource);
       setVerdict("authentic");
@@ -42,7 +42,7 @@ export function CipherConsole() {
     }
   }, []);
 
-  // Re-seal on every edit (debounced). Fresh nonce each time — never reuse a nonce with a key.
+  // Re-encrypt on every edit with a fresh nonce (a nonce must never repeat for the same key).
   useEffect(() => {
     const id = setTimeout(async () => {
       const key = keyRef.current;
@@ -76,68 +76,58 @@ export function CipherConsole() {
   })();
 
   return (
-    <div className="panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-3">
-        <span className="eyebrow whitespace-nowrap">Live seal · AES-256-GCM</span>
-        <span className="font-mono text-[11px] text-fg-faint">
-          key fp <span className="text-ion">{fp || "…"}</span>
-        </span>
-      </div>
-
-      <label className="block px-5 pt-5">
-        <span className="eyebrow">Plaintext</span>
+    <div className="panel">
+      <label className="block p-5 pb-4">
+        <span className="text-sm text-fg-muted">Type some text</span>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, 160))}
           rows={2}
           spellCheck={false}
-          className="mt-2 w-full resize-none bg-transparent font-display text-2xl leading-tight tracking-tight text-fg outline-none placeholder:text-fg-faint"
-          placeholder="Type something secret…"
+          className="mt-2 w-full resize-none rounded-md border border-line bg-ink-1 px-3 py-2 text-lg text-fg outline-none focus:border-accent"
         />
       </label>
 
-      <div className="relative mx-5 my-4 h-px bg-line">
-        <span className="absolute -top-2.5 left-0 bg-ink-2 pr-3 font-mono text-[10px] tracking-widest text-fg-faint uppercase">
-          ↓ encrypt(key, nonce)
-        </span>
-      </div>
-
-      <dl className="space-y-3 px-5 pb-5 font-mono text-[12px] leading-relaxed">
-        <div className="grid grid-cols-[4.5rem_1fr] gap-3">
-          <dt className="text-fg-faint">nonce</dt>
-          <dd className="break-all text-amber">{sealed ? <ScrambleHex value={toHex(sealed.nonce)} /> : "…"}</dd>
-        </div>
-        <div className="grid grid-cols-[4.5rem_1fr] gap-3">
-          <dt className="text-fg-faint">cipher</dt>
-          <dd className="max-h-24 overflow-hidden break-all text-fg-muted">
-            {sealed ? <ScrambleHex value={bodyHex} highlight={tampered ? [0, 2] : undefined} duration={600} /> : "…"}
-          </dd>
-        </div>
-        <div className="grid grid-cols-[4.5rem_1fr] gap-3">
-          <dt className="text-fg-faint">tag</dt>
-          <dd className="break-all text-ion">{sealed ? <ScrambleHex value={toHex(tag)} /> : "…"}</dd>
-        </div>
+      <dl className="space-y-2.5 border-t border-line px-5 py-4 text-sm">
+        <Row label="Key fingerprint">
+          <span className="font-mono text-fg-muted">{fp || "…"}</span>
+        </Row>
+        <Row label="Nonce (12 bytes)">
+          <span className="font-mono text-fg-muted">{sealed ? <ScrambleHex value={toHex(sealed.nonce)} /> : "…"}</span>
+        </Row>
+        <Row label="Ciphertext">
+          <span className="block max-h-20 overflow-hidden font-mono text-fg-muted">
+            {sealed ? <ScrambleHex value={bodyHex} highlight={tampered ? [0, 2] : undefined} duration={500} /> : "…"}
+          </span>
+        </Row>
+        <Row label="Auth tag (16 bytes)">
+          <span className="font-mono text-fg-muted">{sealed ? <ScrambleHex value={toHex(tag)} /> : "…"}</span>
+        </Row>
       </dl>
 
       <div
-        className={`flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4 transition-colors duration-500 ${
-          verdict === "rejected" ? "border-flare/40 bg-flare-dim" : "border-line bg-ink-1/60"
+        className={`flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3.5 text-sm ${
+          verdict === "rejected" ? "border-danger/40 bg-danger-dim" : "border-line"
         }`}
       >
-        <p aria-live="polite" className="font-mono text-[12px]">
-          {verdict === "authentic" && <span className="text-signal">● decrypt → tag valid · contents authentic</span>}
-          {verdict === "rejected" && <span className="text-flare">✕ tag mismatch · tampering detected, decryption refused</span>}
-          {verdict === "idle" && <span className="text-fg-faint">sealing…</span>}
+        <p aria-live="polite">
+          {verdict === "authentic" && <span className="text-fg">Decrypts fine, tag is valid.</span>}
+          {verdict === "rejected" && <span className="text-danger">Tag doesn&apos;t match, so decryption is refused.</span>}
+          {verdict === "idle" && <span className="text-fg-faint">Encrypting…</span>}
         </p>
-        <button
-          type="button"
-          onClick={toggleTamper}
-          aria-pressed={tampered}
-          className="font-mono text-[11px] tracking-wider text-fg-muted uppercase underline decoration-line-strong underline-offset-4 transition-colors hover:text-flare hover:decoration-flare"
-        >
-          {tampered ? "Restore byte" : "Flip one bit"}
+        <button type="button" onClick={toggleTamper} aria-pressed={tampered} className="btn btn-ghost py-1.5! text-sm!">
+          {tampered ? "Undo" : "Flip one bit"}
         </button>
       </div>
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1 sm:grid-cols-[9.5rem_1fr] sm:gap-3">
+      <dt className="text-fg-faint">{label}</dt>
+      <dd className="break-all">{children}</dd>
     </div>
   );
 }

@@ -6,11 +6,11 @@ import { sha256Hex } from "@/lib/bytes";
 type Entry = { id: number; t: string; actor: string; action: string; target: string; prev: string; hash: string };
 
 const SEED = [
-  { t: "09:14:02", actor: "ayesha", action: "LOGIN_OK", target: "—" },
+  { t: "09:14:02", actor: "ayesha", action: "LOGIN_OK", target: "" },
   { t: "09:15:40", actor: "ayesha", action: "UPLOAD", target: "q3-report.pdf" },
-  { t: "09:17:11", actor: "ayesha", action: "SHARE", target: "q3-report.pdf → bilal:viewer" },
+  { t: "09:17:11", actor: "ayesha", action: "SHARE", target: "q3-report.pdf → bilal (viewer)" },
   { t: "10:02:57", actor: "bilal", action: "DOWNLOAD", target: "q3-report.pdf" },
-  { t: "11:30:05", actor: "ayesha", action: "REVOKE", target: "bilal ✕ q3-report.pdf" },
+  { t: "11:30:05", actor: "ayesha", action: "REVOKE", target: "bilal, q3-report.pdf" },
   { t: "11:31:48", actor: "bilal", action: "DENIED", target: "q3-report.pdf" },
 ];
 
@@ -31,17 +31,17 @@ async function buildLedger(): Promise<Entry[]> {
 }
 
 /**
- * Tamper-evident audit ledger. Each entry stores prev_hash and
- * hash = H(prev_hash || entry). The verifier recomputes the chain from genesis;
- * the first mismatch is "altered", everything after it can no longer be trusted.
- * (The server uses HMAC-SHA256 with a secret key; SHA-256 here for the demo.)
+ * Hash-chained audit log. Each row stores prev_hash and hash = H(prev_hash || row).
+ * Verification recomputes the chain from the start; the first mismatch is where
+ * someone changed the log, and nothing after it can be trusted.
+ * (The server will use HMAC-SHA256 with a secret key; plain SHA-256 here.)
  */
 export function HashLedger() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [status, setStatus] = useState<Status[]>([]);
-  const [lastAction, setLastAction] = useState<string>("");
+  const [lastAction, setLastAction] = useState("");
 
-  const seal = useCallback(() => {
+  const reset = useCallback(() => {
     buildLedger().then((out) => {
       setEntries(out);
       setLastAction("");
@@ -56,7 +56,6 @@ export function HashLedger() {
     };
   }, []);
 
-  // Verify: walk from genesis, recompute every link.
   useEffect(() => {
     (async () => {
       let expectedPrev = GENESIS;
@@ -79,97 +78,85 @@ export function HashLedger() {
   }, [entries]);
 
   const alter = (id: number) => {
-    setEntries((xs) => xs.map((x) => (x.id === id ? { ...x, action: x.action === "DENIED" ? "ALLOWED" : "VIEW", target: x.target } : x)));
-    setLastAction(`entry #${id} rewritten in the database`);
+    setEntries((xs) => xs.map((x) => (x.id === id ? { ...x, action: x.action === "DENIED" ? "ALLOWED" : "VIEW" } : x)));
+    setLastAction(`row ${id} was edited`);
   };
   const remove = (id: number) => {
     setEntries((xs) => xs.filter((x) => x.id !== id));
-    setLastAction(`entry #${id} deleted from the database`);
+    setLastAction(`row ${id} was deleted`);
   };
 
   const firstBad = status.findIndex((s) => s !== "valid");
   const intact = entries.length > 0 && firstBad === -1;
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <p aria-live="polite" className="font-mono text-[12px]">
+    <div className="panel overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 text-sm">
+        <p aria-live="polite">
           {intact ? (
-            <span className="text-signal">● chain verified · {entries.length} entries · genesis → head intact</span>
+            <span className="text-fg-muted">Chain check passed for all {entries.length} rows.</span>
           ) : firstBad >= 0 ? (
-            <span className="text-flare">
-              ✕ chain broken at #{entries[firstBad]?.id} — {lastAction}
+            <span className="text-danger">
+              Chain check failed at row {entries[firstBad]?.id} ({lastAction}).
             </span>
           ) : (
-            <span className="text-fg-faint">verifying…</span>
+            <span className="text-fg-faint">Checking…</span>
           )}
         </p>
-        <button type="button" onClick={seal} className="btn btn-ghost py-2! text-[11px]!">
-          Reset ledger
+        <button type="button" onClick={reset} className="btn btn-ghost py-1.5! text-sm!">
+          Reset
         </button>
       </div>
 
-      <ol className="scroll-x -mx-4 flex snap-x gap-0 overflow-x-auto px-4 pb-4 sm:-mx-0 sm:px-0">
-        {entries.map((e, i) => {
-          const st = status[i] ?? "valid";
-          const tone =
-            st === "altered"
-              ? "border-flare/60 bg-flare-dim"
-              : st === "broken"
-                ? "border-amber/30 opacity-60"
-                : "border-line hover:border-line-strong";
-          return (
-            <li key={e.id} className="group flex shrink-0 snap-start items-stretch">
-              <article
-                className={`relative w-60 border bg-ink-2 p-4 transition-all duration-500 ${tone}`}
-                style={{ borderRadius: "var(--radius)" }}
-              >
-                <header className="flex items-baseline justify-between font-mono text-[10px] tracking-widest text-fg-faint uppercase">
-                  <span>#{String(e.id).padStart(3, "0")}</span>
-                  <span>{e.t}</span>
-                </header>
-                <p
-                  className={`mt-3 font-display text-xl tracking-tight ${
-                    e.action === "DENIED" ? "text-flare" : e.action === "REVOKE" ? "text-amber" : "text-fg"
-                  }`}
+      <div className="scroll-x overflow-x-auto">
+        <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
+          <thead className="text-fg-faint">
+            <tr>
+              <th scope="col" className="py-2.5 pr-3 pl-4 font-normal">#</th>
+              <th scope="col" className="py-2.5 pr-3 font-normal">Time</th>
+              <th scope="col" className="py-2.5 pr-3 font-normal">User</th>
+              <th scope="col" className="py-2.5 pr-3 font-normal">Event</th>
+              <th scope="col" className="py-2.5 pr-3 font-normal">prev_hash</th>
+              <th scope="col" className="py-2.5 pr-3 font-normal">hash</th>
+              <th scope="col" className="py-2.5 pr-4 font-normal">
+                <span className="sr-only">Try tampering</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((e, i) => {
+              const st = status[i] ?? "valid";
+              return (
+                <tr
+                  key={e.id}
+                  className={`border-t border-line ${st === "altered" ? "bg-danger-dim" : ""} ${st === "broken" ? "text-fg-faint" : ""}`}
                 >
-                  {e.action}
-                </p>
-                <p className="mt-1 truncate text-[13px] text-fg-muted" title={e.target}>
-                  <span className="text-ion">{e.actor}</span> · {e.target}
-                </p>
-                <dl className="mt-4 space-y-1 font-mono text-[10.5px] text-fg-faint">
-                  <div className="flex gap-2">
-                    <dt>prev</dt>
-                    <dd className="truncate">{e.prev.slice(0, 16)}</dd>
-                  </div>
-                  <div className="flex gap-2">
-                    <dt>hash</dt>
-                    <dd className={`truncate ${st === "valid" ? "text-signal/80" : "text-flare"}`}>{e.hash.slice(0, 16)}</dd>
-                  </div>
-                </dl>
-                <div className="mt-4 flex gap-4 border-t border-line pt-3 font-mono text-[10px] tracking-wider uppercase opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-                  <button type="button" onClick={() => alter(e.id)} className="text-fg-muted hover:text-flare">
-                    Alter
-                  </button>
-                  <button type="button" onClick={() => remove(e.id)} className="text-fg-muted hover:text-flare">
-                    Delete
-                  </button>
-                </div>
-              </article>
-              {i < entries.length - 1 && (
-                <div aria-hidden className="flex w-10 items-center">
-                  <span
-                    className={`h-px w-full transition-colors duration-500 ${
-                      status[i + 1] === "valid" ? "bg-signal/50" : "bg-flare/50"
-                    }`}
-                  />
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+                  <td className="py-2.5 pr-3 pl-4 text-fg-faint tabular-nums">{e.id}</td>
+                  <td className="py-2.5 pr-3 tabular-nums text-fg-muted">{e.t}</td>
+                  <td className="py-2.5 pr-3">{e.actor}</td>
+                  <td className="py-2.5 pr-3">
+                    <span className="font-mono text-[13px]">{e.action}</span>
+                    {e.target && <span className="ml-2 text-fg-muted">{e.target}</span>}
+                  </td>
+                  <td className="py-2.5 pr-3 font-mono text-[12px] text-fg-faint">{e.prev.slice(0, 10)}</td>
+                  <td className={`py-2.5 pr-3 font-mono text-[12px] ${st === "valid" ? "text-fg-muted" : "text-danger"}`}>
+                    {e.hash.slice(0, 10)}
+                  </td>
+                  <td className="py-2.5 pr-4 text-right whitespace-nowrap">
+                    <button type="button" onClick={() => alter(e.id)} className="text-fg-faint hover:text-danger">
+                      edit
+                    </button>
+                    <span className="mx-1.5 text-fg-faint">/</span>
+                    <button type="button" onClick={() => remove(e.id)} className="text-fg-faint hover:text-danger">
+                      delete
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
