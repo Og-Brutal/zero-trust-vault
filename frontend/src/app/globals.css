@@ -161,6 +161,29 @@ body {
   animation: auth-in-right 0.45s var(--ease) both;
 }
 
+/* Share drawer: sections rise in one after another when it opens */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.rise {
+  animation: rise 0.45s var(--ease) both;
+}
+/* A freshly added person: row glows briefly */
+@keyframes glow {
+  0% {
+    background: var(--accent-dim);
+  }
+  100% {
+    background: transparent;
+  }
+}
+.glow {
+  animation: glow 1.8s ease-out;
+}
+
 /* Upload pipeline */
 @keyframes ring-spin {
   to {
