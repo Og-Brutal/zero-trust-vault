@@ -85,6 +85,9 @@ class User:
     def ensure_signed_in(self) -> None:
         if self.client.get("/auth/me").status_code == 200:
             return
+        # Saved session expired: drop the old cookie first, otherwise the new login
+        # leaves two "ztv_session" cookies and httpx refuses to pick one.
+        self.client.cookies.clear()
         r = self.client.post("/auth/login", json={"username": self.username, "password": self.password})
         if r.status_code == 401:  # first run: account doesn't exist yet
             r = self.client.post("/auth/register", json={"username": self.username, "password": self.password})

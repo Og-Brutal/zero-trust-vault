@@ -1,4 +1,4 @@
-[run at 2026-11-28 16:08:59 UTC against http://localhost:8000]
+[run at 2026-11-28 16:51:14 UTC against http://localhost:8000]
 ==============================================================================
 Scenario 7: Audit log tampering
 Threat : Covering tracks by editing or deleting audit records
@@ -6,7 +6,7 @@ Asset  : Audit trail (accountability)
 ==============================================================================
 
 > Mallory does something suspicious that gets logged
-    entry to hide                #366 ACCESS_DENIED
+    entry to hide                #412 ACCESS_DENIED
     [PASS] chain verifies before tampering
 
 > Attempt 1: edit the row through SQL (what the app, or an SQL injection, could do)
@@ -18,15 +18,15 @@ Asset  : Audit trail (accountability)
     [PASS] DELETE blocked by the append-only trigger
 
 > Attempt 3: attacker with the database FILE drops the triggers and rewrites the entry
-    chain check                  {'ok': False, 'checked': 366, 'broken_at': 366, 'reason': 'row contents changed'}
-    [PASS] tampering detected at the exact entry (#366)
+    chain check                  {'ok': False, 'checked': 412, 'broken_at': 412, 'reason': 'row contents changed'}
+    [PASS] tampering detected at the exact entry (#412)
 
 > Attempt 4: attacker deletes an entry from the MIDDLE of the log
-    deleted #362, chain check    {'ok': False, 'checked': 362, 'broken_at': 363, 'reason': 'previous row missing or changed'}
+    deleted #408, chain check    {'ok': False, 'checked': 408, 'broken_at': 409, 'reason': 'previous row missing or changed'}
     [PASS] deletion detected (the following entry no longer links back)
 
 > Attempt 5: attacker deletes the NEWEST entry (cuts the tail of the chain)
-    deleted #366, chain check    {'ok': True, 'checked': 365, 'broken_at': None, 'reason': None}
+    deleted #412, chain check    {'ok': True, 'checked': 411, 'broken_at': None, 'reason': None}
     [LIMITATION] removing the newest entries is NOT detected by the chain alone: what remains is still a valid chain
 
 > Database restored from snapshot
