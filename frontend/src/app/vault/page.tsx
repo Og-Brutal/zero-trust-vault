@@ -109,23 +109,7 @@ export default function VaultPage() {
 
         <section className="mt-12" aria-label="Your files">
           {docs && docs.length > 0 && (
-            <div role="tablist" aria-label="Filter documents" className="mb-4 inline-flex rounded-lg border border-line bg-ink-1 p-1">
-              {tabs.map((t) => (
-                <button
-                  key={t.id}
-                  role="tab"
-                  type="button"
-                  aria-selected={filter === t.id}
-                  onClick={() => setFilter(t.id)}
-                  className={`rounded-md px-3.5 py-1.5 text-sm transition-all ${
-                    filter === t.id ? "bg-ink-2 font-medium text-fg shadow-sm" : "text-fg-muted hover:text-fg"
-                  }`}
-                >
-                  {t.label}
-                  <span className={`ml-1.5 tabular-nums ${filter === t.id ? "text-accent" : "text-fg-faint"}`}>{t.count}</span>
-                </button>
-              ))}
-            </div>
+            <FilterTabs tabs={tabs} value={filter} onChange={setFilter} />
           )}
 
           {loadError ? (
@@ -170,6 +154,56 @@ export default function VaultPage() {
         onClose={closeShare}
         onCountChange={(id, n) => setDocs((xs) => (xs ?? []).map((d) => (d.id === id ? { ...d, shared_with: n } : d)))}
       />
+    </div>
+  );
+}
+
+/** Segmented filter with a pill that slides to the active tab. */
+function FilterTabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count: number }[]; value: T; onChange: (v: T) => void }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+
+  useEffect(() => {
+    const place = () => {
+      const el = wrap.current?.querySelector<HTMLElement>(`[data-tab="${value}"]`);
+      if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [value, tabs]);
+
+  return (
+    <div ref={wrap} role="tablist" aria-label="Filter documents" className="relative mb-4 inline-flex rounded-lg border border-line bg-ink-1 p-1">
+      {pill && (
+        <span
+          aria-hidden
+          className="absolute top-1 bottom-1 left-0 rounded-md bg-ink-2 shadow-sm ring-1 ring-line transition-[transform,width] duration-300 ease-[cubic-bezier(.3,1.3,.5,1)] motion-reduce:transition-none"
+          style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
+        />
+      )}
+      {tabs.map((t) => {
+        const active = value === t.id;
+        return (
+          <button
+            key={t.id}
+            data-tab={t.id}
+            role="tab"
+            type="button"
+            aria-selected={active}
+            onClick={() => onChange(t.id)}
+            className={`relative z-10 rounded-md px-3.5 py-1.5 text-sm transition-colors duration-200 ${active ? "font-medium text-fg" : "text-fg-muted hover:text-fg"}`}
+          >
+            {t.label}
+            <span
+              key={active ? "on" : "off"}
+              className={`ml-1.5 inline-block tabular-nums transition-colors ${active ? "node-pop text-accent" : "text-fg-faint"}`}
+            >
+              {t.count}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
