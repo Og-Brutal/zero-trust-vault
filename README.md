@@ -49,6 +49,19 @@ npm run dev
 ```
 Open http://localhost:3000. It should report **Backend: online**.
 
+### 3. Create an admin (optional)
+Admins can't sign up through the website. Create one from the server terminal:
+```bash
+cd backend && source .venv/bin/activate
+python scripts/create_admin.py
+```
+
+### 4. Run the tests
+```bash
+cd backend && source .venv/bin/activate
+pytest -q
+```
+
 ## Responsible use
 All security tests and attack demos in this repository are performed **only** against this
 application, using test accounts and test data.
